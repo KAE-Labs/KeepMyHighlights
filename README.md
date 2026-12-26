@@ -1,0 +1,53 @@
+# Keep My Highlights
+
+**New copy, same notes.** A calibre plugin that moves your highlights and notes to a new edition or copy of a book.
+
+calibre stores highlights separately for each book, so a new edition starts with none. This plugin finds each
+highlighted passage in the new copy, even if the wording has changed a little, and shows you the result before it saves
+anything.
+
+## Install
+
+1. Download `KeepMyHighlights.zip`, or build it with `python build.py` (it is written to `dist/`).
+2. In calibre, go to **Preferences → Plugins → Load plugin from file** and choose the zip.
+3. Restart calibre. If you don't see the button, add it under **Preferences → Toolbars & menus**.
+
+## Use
+
+- **Two copies of a book:** select both and click **Keep My Highlights**. The copy with more highlights is treated as the
+  old one. Use **Swap direction** if that is wrong.
+- **You replaced the file inside one book:** select just that book. Its highlights are matched to the new file.
+
+| Result | Meaning | Ticked for you |
+|---|---|---|
+| Same text | Found word for word | Yes |
+| Text changed | Found with small differences | Yes |
+| Please check | The best guess, for example a short phrase that appears many times | No |
+| Not found | Nothing similar enough | Can't be saved |
+| Already there | Nothing to do | Not needed |
+
+Select a row to see the passage in both copies. When you copy between two books, the old one is not changed.
+
+## Limits
+
+- EPUB only, and only highlights made in the calibre viewer on books opened from your library.
+- Bookmarks and reading position are not moved.
+- Books with DRM can't be read.
+- Japanese highlights that include furigana may not be matched.
+- When you replace a file inside one book, the old text is usually gone, so repeated phrases need checking by hand.
+
+calibre 9.21 and later can already re-anchor highlights after small edits within the same file. This plugin is for the
+cases that doesn't cover: different editions, separate copies, and changed wording.
+
+## Development
+
+Needs calibre 9 or later. Tested on calibre 9.9 on Windows.
+
+```
+calibre-debug tests/run.py
+python build.py
+```
+
+## License
+
+GPL v3. Made by [KAE Labs](https://kaelabs.dev).

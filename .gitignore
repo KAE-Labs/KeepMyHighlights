@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Build output
+dist/
+
+# Local-only files
+CLAUDE.md
+AGENTS.md
+docs/superpowers/
+.superpowers/
+.claude-flow/
+.claude/
+.fablize/
+.remember/
