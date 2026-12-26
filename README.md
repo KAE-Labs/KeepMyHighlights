@@ -10,7 +10,10 @@ anything.
 
 1. Download `KeepMyHighlights.zip`, or build it with `python build.py` (it is written to `dist/`).
 2. In calibre, go to **Preferences → Plugins → Load plugin from file** and choose the zip.
-3. Restart calibre. If you don't see the button, add it under **Preferences → Toolbars & menus**.
+3. Click **OK** when calibre asks where to put the button, then restart calibre.
+
+If you don't see the button, click the **⋮** at the right end of the toolbar, since a full toolbar hides extra buttons
+there. You can also change where it appears under **Preferences → Toolbars & menus**.
 
 ## Use
 
