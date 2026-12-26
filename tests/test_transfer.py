@@ -70,8 +70,8 @@ class TestTransfer(unittest.TestCase):
 
     def test_calibre_start_after_italics(self):
         h = highlight(self.old, ', then left the room', 'native')
-        self.assertIn('/3:0', h['start_cfi'])
-        h['start_cfi'] = h['start_cfi'].replace('/3:0', '/1:8')  # what calibre itself writes
+        self.assertTrue(h['start_cfi'].endswith('/2/1:7'), h['start_cfi'])  # the end of the italic word
+        h['start_cfi'] = h['start_cfi'].replace('/2/1:7', '/1:8')  # what calibre itself writes
         row = plan(self.old, self.new, [h], {})[0]
         self.assertEqual((row.match.status, row.old_context[0][-7:]), (SAME, 'nothing'))
 
@@ -80,6 +80,24 @@ class TestTransfer(unittest.TestCase):
         rows = plan(self.old, self.new, self.highlights[:1], {'mine': there})
         self.assertEqual(rows[0].match.status, REVIEW)
         self.assertIsNone(plan(self.old, self.new, self.highlights, {}, progress=lambda *a: False))
+
+    def test_deleted_highlight_is_not_brought_back(self):
+        gone = {'uuid': 'spelling', 'type': 'highlight', 'removed': True, 'timestamp': '2026-01-01T00:00:00Z'}
+        row = plan(self.old, self.new, self.highlights[3:4], {'spelling': gone})[0]
+        self.assertEqual(row.match.status, REVIEW)
+        self.assertIn('deleted', row.match.reason)
+
+    def test_guess_does_not_demote_a_good_match(self):
+        guess = highlight(self.old, '"Of course,"', 'guess')
+        good = highlight(self.old, '"Of course," she said, smiling at the moon.', 'good')
+        rows = {r.highlight['uuid']: r.match for r in plan(None, self.new, [guess, good], {})}
+        self.assertEqual((rows['guess'].status, rows['good'].status), (REVIEW, SAME))
+
+    def test_only_viewer_highlights(self):
+        def a(user_type, user):
+            return {'format': 'EPUB', 'user_type': user_type, 'user': user, 'annotation': {
+                'type': 'highlight', 'uuid': user, 'timestamp': ''}}
+        self.assertEqual(set(collect_highlights([a('local', 'viewer'), a('web', 'kim')], 'EPUB')), {'viewer'})
 
     def test_library_round_trip(self):
         from calibre.db.backend import DB

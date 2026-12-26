@@ -31,11 +31,12 @@ class Row:
 
 
 def collect_highlights(annotations, fmt):
-    """The current highlights for a format, newest version of each. Highlights
-    made in the desktop viewer and the content server are both included."""
+    """The highlights made in the calibre viewer, as a map of uuid to highlight"""
     newest = {}
     for x in annotations:
         a = x['annotation']
+        if (x['user_type'], x['user']) != ('local', 'viewer'):
+            continue
         if x['format'].upper() != fmt.upper() or a.get('type') != 'highlight' or not a.get('uuid'):
             continue
         old = newest.get(a['uuid'])
@@ -86,7 +87,7 @@ def plan(old, new, highlights, existing, same_book=False, progress=lambda done, 
     old is the BookText of the old copy, or None if it no longer exists.
     existing maps uuid to highlight for those already saved in the new copy.
     """
-    folded = FoldedText(new.text)
+    folded = FoldedText(new.text, new.block_starts)
     old_folded = FoldedText(old.text) if old else None
     highlights = sorted(highlights, key=_order)
     rows = []
@@ -120,7 +121,11 @@ def plan(old, new, highlights, existing, same_book=False, progress=lambda done, 
         row.new_text = new.display_text(match.start, match.end)
         titles = new.chapter_at(match.start)
         row.chapter = titles[-1] if titles else ''
-        if match.status == IN_PLACE:
+    # Confident matches claim their place first, so that a guess cannot make
+    # one of them look like it is overlapping something
+    for row in sorted(rows, key=lambda r: r.match.status == REVIEW):
+        h, match = row.highlight, row.match
+        if match.status in (IN_PLACE, MISSING):
             continue
         where = new.location(match.start, match.end)
         if where is None:
@@ -130,8 +135,12 @@ def plan(old, new, highlights, existing, same_book=False, progress=lambda done, 
         clash = any(s < match.end and match.start < e for (s, e), uuid in taken if uuid != h['uuid'])
         if clash:
             match.status = REVIEW
-            match.reason = 'Overlaps another highlight in the new copy'
+            match.reason = 'Overlaps another highlight'
+        if existing.get(h['uuid'], {}).get('removed'):
+            match.status = REVIEW
+            match.reason = 'You deleted this highlight from the new copy, tick it to bring it back'
         taken.append(((match.start, match.end), h['uuid']))
+        titles = new.chapter_at(match.start)
         ans = {k: v for k, v in h.items() if k != 'toc_family_titles'}
         ans.update(where)
         ans['highlighted_text'] = row.new_text

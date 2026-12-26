@@ -31,7 +31,8 @@ CONTEXT_LEAD = 0.15
 MIN_LONE_LENGTH = 12
 
 CONTEXT = 80             # folded characters compared on each side
-MAX_OCCURRENCES = 200
+MAX_OCCURRENCES = 20000
+MAX_COMPARED = 60        # occurrences whose surroundings are compared in full
 SEED = 10
 
 _FOLD = {}
@@ -60,8 +61,9 @@ def fold(text):
 
 class FoldedText:
 
-    def __init__(self, text):
+    def __init__(self, text, breaks=()):
         self.text = text
+        self.breaks = frozenset(breaks)  # where paragraphs start
         out, where = [], []
         for i, c in enumerate(text):
             f = _fold_char(c)
@@ -114,9 +116,11 @@ def _context_score(folded, start, end, before, after):
     return max(scores) * 0.7 + min(scores) * 0.3 if scores else 0.0
 
 
-def _snap_to_words(text, start, end):
+def _snap_to_words(book, start, end):
+    text = book.text
+
     def joined(i):
-        return 0 < i < len(text) and all(
+        return 0 < i < len(text) and i not in book.breaks and all(
             c.isalnum() and ord(c) < 0x2e80 for c in (text[i - 1], text[i]))
     for _ in range(20):
         if not joined(start):
@@ -127,6 +131,30 @@ def _snap_to_words(text, start, end):
             break
         end += 1
     return start, end
+
+
+def _shared(a, b):
+    n = 0
+    for x, y in zip(a, b):
+        if x != y:
+            break
+        n += 1
+    return n
+
+
+def _most_promising(found, folded, size, before, after, expected):
+    """Cut a long list of occurrences down to those worth a full comparison"""
+    if len(found) <= MAX_COMPARED:
+        return found
+
+    def shared(p):
+        return _shared(before[::-1], folded[max(0, p - len(before)):p][::-1]) + _shared(
+            after, folded[p + size:p + size + len(after)])
+    half = MAX_COMPARED // 2
+    ans = set(sorted(found, key=shared, reverse=True)[:half])
+    if expected is not None:
+        ans.update(sorted(found, key=lambda p: abs(p - expected))[:half])
+    return sorted(ans)
 
 
 def _match_exact(book, target, before, after, expected):
@@ -141,7 +169,8 @@ def _match_exact(book, target, before, after, expected):
     has_context = bool(before or after)
     ranked = []
     if has_context:
-        ranked = sorted(((_context_score(book.folded, p, p + size, before, after), p) for p in found), reverse=True)
+        ranked = sorted(((_context_score(book.folded, p, p + size, before, after), p)
+            for p in _most_promising(found, book.folded, size, before, after, expected)), reverse=True)
     if len(found) == 1:
         pos = found[0]
         if size >= MIN_LONE_LENGTH or (ranked and ranked[0][0] >= CONTEXT_SCORE):
@@ -156,8 +185,7 @@ def _match_exact(book, target, before, after, expected):
             pos = min(tied, key=lambda p: abs(p - expected))
     else:
         pos = found[0] if expected is None else min(found, key=lambda p: abs(p - expected))
-    count = f'{len(found)}+' if len(found) == MAX_OCCURRENCES else len(found)
-    return result(REVIEW, pos, 1.0, f'Appears {count} times, this is the best guess')
+    return result(REVIEW, pos, 1.0, f'Appears {len(found)} times, this is the best guess')
 
 
 def _candidate_offsets(query, folded, limit=4):
@@ -235,7 +263,7 @@ def _match_close(book, target, before, after, expected):
     short_but_certain = len(target) < 40 and around >= 0.9 and score >= 0.4
     if score < REVIEW_SCORE and not short_but_certain:
         return None
-    span = _snap_to_words(book.text, *book.to_original(start, end))
+    span = _snap_to_words(book, *book.to_original(start, end))
     sure = score >= CLOSE_SCORE and (len(target) >= 40 or around >= CONTEXT_SCORE)
     if sure:
         return Match(CLOSE, *span, score, 'Wording changed slightly')

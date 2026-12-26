@@ -59,6 +59,7 @@ class TransferDialog(QDialog):
         self.swap_button = QPushButton('S&wap direction', self)
         self.swap_button.clicked.connect(self.swap)
         self.swap_button.setVisible(source != target)
+        self.swap_button.setAutoDefault(False)  # so that Enter does not swap
         top.addWidget(self.swap_button)
         layout.addLayout(top)
 
@@ -96,6 +97,7 @@ class TransferDialog(QDialog):
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
         layout.addWidget(self.buttons)
+        self.table.setFocus(Qt.FocusReason.OtherFocusReason)
 
         self.progressed.connect(self.on_progress)
         self.finished_plan.connect(self.on_finished)
@@ -126,6 +128,7 @@ class TransferDialog(QDialog):
         Thread(target=self.work, args=(job, self.source, self.target), daemon=True, name='KeepMyHighlights').start()
 
     def work(self, job, source, target):
+        reading = None
         try:
             same = source == target
             highlights = collect_highlights(self.db.all_annotations_for_book(source), FMT)
@@ -133,8 +136,11 @@ class TransferDialog(QDialog):
             # Calibre keeps the file from before an EPUB to EPUB conversion
             old_fmt = 'ORIGINAL_' + FMT if same else FMT
             old_path = self.db.format_abspath(source, old_fmt)
+            reading = target
             new = load_epub(self.db.format_abspath(target, FMT))
+            reading = source
             old = load_epub(old_path) if old_path else None
+            reading = None
 
             def progress(done, total):
                 if self.job is not job:
@@ -145,7 +151,7 @@ class TransferDialog(QDialog):
                 old, new, [h for h in highlights.values() if not h.get('removed')], existing, same, progress)
             self.finished_plan.emit(job, rows, None)
         except Exception as e:
-            self.finished_plan.emit(job, None, (e, traceback.format_exc()))
+            self.finished_plan.emit(job, None, (e, traceback.format_exc(), reading))
 
     def on_progress(self, job, done, total):
         if job is self.job:
@@ -159,8 +165,12 @@ class TransferDialog(QDialog):
         if error is not None:
             from calibre.ebooks import DRMError
             self.summary.setText('Could not read these books.')
-            msg = 'One of these books has DRM, so its text cannot be read.' if isinstance(error[0], DRMError) else (
-                'Could not compare these books. Click "Show details" for more information.')
+            if error[2] is None:
+                msg = 'Could not compare these books. Click "Show details" for more information.'
+            else:
+                title = escape(self.title_of(error[2]))
+                msg = f'{title} has DRM, so its text cannot be read.' if isinstance(error[0], DRMError) else (
+                    f'Could not read the EPUB of {title}. It may be damaged. Click "Show details" for more information.')
             return error_dialog(self, 'Keep My Highlights', msg, det_msg=error[1], show=True)
         self.rows = rows
         self.fill_table()
@@ -187,9 +197,16 @@ class TransferDialog(QDialog):
         counts = {}
         for row in self.rows:
             counts[row.match.status] = counts.get(row.match.status, 0) + 1
-        self.summary.setText(
-            'Nothing is saved until you click Save. ' + ', '.join(
-                f'{LABELS[s]}: {counts[s]}' for s in LABELS if s in counts))
+        if self.rows:
+            text = 'Nothing is saved until you click Save. ' + ', '.join(
+                f'{LABELS[s]}: {counts[s]}' for s in LABELS if s in counts)
+            if self.source == self.target and (REVIEW in counts or MISSING in counts):
+                text += (
+                    '\nHighlights that are not found, or that you leave unticked, stay as they are. Calibre may show them'
+                    ' on the wrong words, so you may want to delete them in the viewer.')
+        else:
+            text = 'There are no highlights to move in this direction.'
+        self.summary.setText(text)
         self.update_button()
         if self.rows:
             self.table.setCurrentCell(0, 1)
@@ -214,9 +231,11 @@ class TransferDialog(QDialog):
 
         def passage(context, text):
             before, after = (' '.join(x.split()) for x in context)
+            before += ' ' if context[0][-1:].isspace() else ''
+            after = (' ' if context[1][:1].isspace() else '') + after
             body = '<br>'.join(escape(x) for x in text.splitlines())
-            return (f'{"…" + escape(before[-160:]) + " " if before else ""}<span style="background-color: {mark.name()}">'
-                    f'{body}</span>{" " + escape(after[:160]) + "…" if after else ""}')
+            return (f'{"…" + escape(before[-160:]) if before else ""}<span style="background-color: {mark.name()}">'
+                    f'{body}</span>{escape(after[:160]) + "…" if after else ""}')
         parts = [f'<p><b>{LABELS[row.match.status]}.</b> {escape(row.match.reason)}.</p>']
         parts.append(f'<p><b>Old copy</b><br>{passage(row.old_context, row.highlight.get("highlighted_text") or "")}</p>')
         if row.new_text:

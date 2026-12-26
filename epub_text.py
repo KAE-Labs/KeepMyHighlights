@@ -162,12 +162,13 @@ class FileText:
         offset = run.offset + utf16_len(run.text[:pos - run.start])
         ans = f'{run.parent.cfi}/{run.parent.first_step}:{offset}'
         if not is_end and pos == run.start and offset:
-            # The usual form also means the end of the previous text node, so
-            # the viewer would include whatever is in between, for example the
-            # italic word before this one. Name the text node itself instead.
+            # The usual form also means the end of the previous text node in
+            # this parent, so the viewer would include whatever is in between,
+            # for example an italic word. Use the end of that word instead. Do
+            # not count text nodes, as showing other highlights splits them.
             before = self.position_of(ans)
             if before is not None and ''.join(self.pieces)[before:pos].strip():
-                ans = f'{run.parent.cfi}/{2 * run.parent.runs.index(run) + 1}:0'
+                ans = self.cfi_at(pos, True)
         return ans
 
     def position_of(self, cfi):

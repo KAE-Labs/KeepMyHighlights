@@ -61,6 +61,19 @@ class TestMatcher(unittest.TestCase):
             'You will ', ' a letter from the lawyers by the end of the week.')
         self.assertEqual((m.status, got), (CLOSE, 'receive'))
 
+    def test_very_common_word(self):
+        words = [f'w{i * 37 % 1009} x{i * 91 % 997}' for i in range(900)]
+        book = ' Alice '.join(words)
+        pos = book.index(' Alice ' + words[700]) + 1
+        m, _ = self.find(book, 'Alice', book[pos - 200:pos], book[pos + 5:pos + 205])
+        self.assertEqual((m.status, m.start), (SAME, pos))
+
+    def test_words_are_not_joined_across_paragraphs(self):
+        first, second = 'The end of a paragraph', 'Winter came early that year and the rivers froze over'
+        book = first + second
+        m = find_passage(FoldedText(book, [len(first)]), 'Winter came early that year and the river froze over')
+        self.assertEqual(book[m.start:m.end], second)
+
     def test_missing(self):
         self.assertEqual(self.find(FILLER, 'Completely unrelated prose concerning whales and harpoons')[0].status, MISSING)
         self.assertEqual(self.find(FILLER, '  \n')[0].status, MISSING)

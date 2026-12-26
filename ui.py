@@ -44,16 +44,17 @@ class KeepMyHighlightsAction(InterfaceAction):
             return problem(
                 'There are no highlights here. This works with highlights made in the calibre viewer on books opened'
                 ' from your library.')
-        # The copy with more highlights is almost always the old one. The
-        # dialog has a button to swap them.
-        ids.sort(key=lambda i: counts[i], reverse=True)
+        # If both have highlights, the copy added to the library first is the
+        # old one. The dialog has a button to swap them.
+        ids.sort(key=lambda i: (not counts[i], db.field_for('timestamp', i), i))
         source, target = ids[0], ids[-1]
 
         from calibre_plugins.keep_my_highlights.dialog import TransferDialog
         d = TransferDialog(self.gui, db, source, target, counts)
         if d.exec() and d.saved:
+            from calibre import prepare_string_for_xml as esc
             n = d.saved
             info_dialog(
                 self.gui, 'Keep My Highlights',
-                f'Saved {n} highlight{"" if n == 1 else "s"} to {d.title_of(d.target)}. If that book is open in the'
+                f'Saved {n} highlight{"" if n == 1 else "s"} to {esc(d.title_of(d.target))}. If that book is open in the'
                 ' viewer, close and reopen it to see them.', show=True)

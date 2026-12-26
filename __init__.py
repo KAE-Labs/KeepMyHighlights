@@ -9,7 +9,7 @@ class KeepMyHighlightsPlugin(InterfaceActionBase):
     description = 'Move your highlights and notes to a new edition or copy of a book. New copy, same notes.'
     supported_platforms = ['windows', 'osx', 'linux']
     author = 'KAE Labs'
-    version = (0, 1, 0)
+    version = (0, 1, 1)
     # Tested on 9.9. Older releases may work but have not been tried.
     minimum_calibre_version = (9, 0, 0)
 

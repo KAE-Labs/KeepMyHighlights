@@ -14,15 +14,15 @@ anything.
 
 ## Use
 
-- **Two copies of a book:** select both and click **Keep My Highlights**. The copy with more highlights is treated as the
-  old one. Use **Swap direction** if that is wrong.
+- **Two copies of a book:** select both and click **Keep My Highlights**. If both have highlights,
+  the one you added to calibre first is treated as the old copy. Use **Swap direction** if that is wrong.
 - **You replaced the file inside one book:** select just that book. Its highlights are matched to the new file.
 
 | Result | Meaning | Ticked for you |
 |---|---|---|
 | Same text | Found word for word | Yes |
 | Text changed | Found with small differences | Yes |
-| Please check | The best guess, for example a short phrase that appears many times | No |
+| Please check | The best guess, for example a short phrase that appears many times, or a highlight you deleted from the new copy | No |
 | Not found | Nothing similar enough | Can't be saved |
 | Already there | Nothing to do | Not needed |
 
@@ -35,6 +35,8 @@ Select a row to see the passage in both copies. When you copy between two books,
 - Books with DRM can't be read.
 - Japanese highlights that include furigana may not be matched.
 - When you replace a file inside one book, the old text is usually gone, so repeated phrases need checking by hand.
+  Highlights that are not found, or that you leave unticked, stay as they are, and calibre may show them on the wrong
+  words.
 
 calibre 9.21 and later can already re-anchor highlights after small edits within the same file. This plugin is for the
 cases that doesn't cover: different editions, separate copies, and changed wording.
