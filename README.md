@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/banner.png" alt="Keep My Highlights: New copy, same notes." width="640">
+</p>
+
 # Keep My Highlights
 
 **New copy, same notes.** A calibre plugin that moves your highlights and notes to a new edition or copy of a book.
@@ -8,7 +12,7 @@ anything.
 
 ## Install
 
-1. Download `KeepMyHighlights.zip`, or build it with `python build.py` (it is written to `dist/`).
+1. Download `KeepMyHighlights.zip` from the [latest release](https://github.com/KAE-Labs/KeepMyHighlights/releases/latest), or build it with `python build.py` (it is written to `dist/`).
 2. In calibre, go to **Preferences → Plugins → Load plugin from file** and choose the zip.
 3. Click **OK** when calibre asks where to put the button, then restart calibre.
 
